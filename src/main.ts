@@ -11,6 +11,7 @@ import { VaultCrypto } from "./crypto/vault-crypto";
 import { RemotelySaveMigration } from "./migration/remotely-save-migration";
 import { CredentialStore, type AwsCredentials } from "./plugin/credential-store";
 import { createCooperativeYield } from "./plugin/cooperative-yield";
+import { AUTOMATIC_FILE_LIMIT_BYTES } from "./plugin/file-size-limit";
 import { StatusModal, VersionHistoryModal } from "./plugin/modals";
 import { formatSize, type CleanupController, type CleanupView, type PendingCleanupItem } from "./plugin/cleanup-modal";
 import { ObsidianVaultPort, isInSyncScope } from "./plugin/obsidian-vault-port";
@@ -1129,6 +1130,7 @@ export default class S3VaultSyncPlugin
         this.session.assertActive();
         assertTarget();
       }),
+      maxAutomaticFileBytes: AUTOMATIC_FILE_LIMIT_BYTES,
       remote,
       onProgress: (progress) => this.updateSyncProgress(progress),
       onRemoteHead: commitId => { if (diagnostic) {diagnostic.observedRemote = commitId; diagnostic.remoteCheckedAt = Date.now();} },

@@ -141,10 +141,10 @@ Reported remote integrity and Repair Mode failures are saved on this device, bou
 
 The plugin synchronizes ordinary Vault files. It excludes Obsidian configuration, dot-prefixed and underscore-prefixed path segments, version-control directories, `node_modules`, temporary Office files, and the macOS folder icon file `Icon\r` (a file whose name is exactly `Icon` followed by a carriage return, in any folder, on every platform).
 
-- No plugin-imposed automatic file-size limit on desktop, Android, or iOS, including cellular and unknown networks. Large transfers can use mobile data; pause sync when needed.
-- Existing size-deferred files are reconsidered on the next sync. Already verified manual downloads are not reported as unsynced solely because of their size.
+- Each file larger than 500 MB is skipped automatically on desktop, Android, and iOS. The plugin does not read or upload it and lists it under sync status as an unsynced local file until it is shrunk or moved out of the Vault; other files keep synchronizing. There is no separate cellular or unknown-network limit, so large transfers below the ceiling can use mobile data; pause sync when needed.
+- Existing size-deferred files are reconsidered on the next sync. A manually downloaded file above 500 MB is reported as unsynced on later runs.
 - Network transfer is not resumable across app restarts.
-- Encryption and decryption can still hold a complete file in memory. Removing the policy limit does not guarantee arbitrary file sizes: very large files may exhaust memory or available storage. Android's ranged downloads and multipart uploads remain enabled.
+- Encryption and decryption hold a complete file in memory, which is why the 500 MB ceiling exists: a 1.6 GB file crashed Obsidian on every upload attempt. Files below the ceiling can still exhaust memory or available storage on small devices. Android's ranged downloads and multipart uploads remain enabled.
 - Shutdown synchronization is best effort; the next startup scan is the recovery path.
 - A scheduled full integrity scan runs every seven days by default.
 
