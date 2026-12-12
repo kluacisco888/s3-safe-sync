@@ -95,7 +95,7 @@ const localIssueHelp = (issue: LocalSyncIssue): string => {
     case "deferred-local-edit": return `较新的远端版本暂缓下载期间，本地文件被编辑了。「对比并处理」会显示差异，在不超过单个文件 ${AUTOMATIC_FILE_LIMIT_MB} MB 的同步上限时可以两份都保留；超过上限的文件请先缩小，或把它移出仓库。`;
     case "path-collision": return "这些路径因大小写、Unicode 写法或文件归属而撞名。只显示一个路径时，可能是改名目标已被占用，或对应多条 S3 记录，并不是文件名非法。用「审查路径撞名」查看相关路径，并安全地给选中的本地文件或 S3 记录改名，两个版本都不会丢。";
     case "unsupported-path": return "本设备无法创建这个文件名。请复制路径，在兼容的桌面设备上给文件改名，然后两台设备都同步一次。原文件仍保留在远端；改缓存解决不了文件系统的文件名限制。";
-    case "unsynced-local": return `这个本地文件超过单个文件 ${AUTOMATIC_FILE_LIMIT_MB} MB 的同步上限，插件不读取也不上传它，它现在的内容没有备份到 S3。可以照常打开查看。要同步它，请先压缩或拆分到 ${AUTOMATIC_FILE_LIMIT_MB} MB 以下，或者把它移出仓库。`;
+    case "unsynced-local": return `这个本地文件超过单个文件 ${AUTOMATIC_FILE_LIMIT_MB} MB 的同步上限，插件不读取也不上传它，它之后的改动不会备份到 S3。可以照常打开查看。要同步它，请先压缩或拆分到 ${AUTOMATIC_FILE_LIMIT_MB} MB 以下，或者把它移出仓库。`;
     case "import-candidate": return "这个本地文件在远端没有对应记录。「作为新文件上传」会先确认路径仍可用，再把它传到 S3。如果它是从别的文件夹挪过来的，请先确认远端的旧路径是不是同一篇笔记；导入不会把它和旧记录重新关联。";
     case "possible-rename": return "「审查并处理」让你为每个消失的文件选择它挪到了哪个新文件，或按删除处理；没被选中的新文件会作为新文件上传。发布前每个决定都会再核对一遍。";
   }
