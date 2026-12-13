@@ -644,7 +644,7 @@ export class SyncService {
     if (
       this.exceedsAutomaticFileLimit(file.path, file.size)
     ) {
-      throw new Error(`待导入文件超过移动端限制：${path}`);
+      throw new Error(`待导入文件超过本设备的传输限制：${path}`);
     }
     const plaintext = await this.options.local.read(path);
     if (plaintext.byteLength !== file.size) {
@@ -726,7 +726,7 @@ export class SyncService {
     }
     const blockedReason = (file && this.exceedsAutomaticFileLimit(path, file.size)) ||
       revisions.some(revision => this.exceedsAutomaticFileLimit(path, revision.size))
-      ? "这次审查超过了本设备的传输限制。请在桌面端处理；若是低于移动端限制的附件，可连接 Wi-Fi 后处理。"
+      ? "这次审查超过了本设备的传输限制，插件不会读取这个文件。请先把它缩小，或移出仓库。"
       : this.options.local.supportsPath?.(path) === false
         ? "本设备不支持这个路径。请先在兼容的桌面设备上改名。"
         : undefined;
@@ -2737,7 +2737,7 @@ export class SyncService {
         }
         if (entry && retainedRevisions(entry).some(revision => revision.contentHash === check.contentHash &&
           this.exceedsAutomaticFileLimit(entry.path, revision.size))) {
-          throw new Error(`完整校验超过了本设备的传输限制：${entry.path}。请连接 Wi-Fi 或在桌面端重试。`);
+          throw new Error(`完整校验超过了本设备的传输限制：${entry.path}。`);
         }
         // 与同步用同一判据：这份内容是本机已接受的 base，而远端当前记录里已没有同内容的 Revision
         // （已被过期清理），这项恢复要求随之失效。之后的同步仍只在本机内容等于 base 时才覆盖
@@ -2747,7 +2747,7 @@ export class SyncService {
         for (const entry of Object.values(snapshot.entries)) {
           for (const revision of retainedRevisions(entry).filter(revision => revision.blobId === check.blobId)) {
             if (this.exceedsAutomaticFileLimit(entry.path, revision.size)) {
-              throw new Error(`完整校验超过了本设备的传输限制：${entry.path}。请连接 Wi-Fi 或在桌面端重试。`);
+              throw new Error(`完整校验超过了本设备的传输限制：${entry.path}。`);
             }
             await this.assertRemoteRevision(revision);
           }

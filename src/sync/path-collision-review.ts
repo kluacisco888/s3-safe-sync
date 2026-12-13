@@ -74,7 +74,7 @@ export class PathCollisionReviewer {
   private blocked(path: string, size: number): string | undefined {
     const configured = this.options.maxAutomaticFileBytes;
     const limit = typeof configured === "function" ? configured(path) : configured;
-    if (limit !== undefined && size > limit) return "这个文件超过了本设备的限制。请在桌面端处理它的路径。";
+    if (limit !== undefined && size > limit) return "这个文件超过了本设备的传输限制，插件不会读取它。请先把它缩小，或移出仓库。";
     return undefined;
   }
 

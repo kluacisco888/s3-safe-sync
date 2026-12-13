@@ -839,6 +839,38 @@ describe("plugin synchronization lifecycle", () => {
     } finally {plugin.onunload();}
   }, 120_000);
 
+  // 2026-12-12：电脑上一个 1.6 GB 的 zip 每次上传都把 Obsidian 撑崩，所以单个文件超过 500 MB 不再自动同步
+  it.each([
+    {device: "desktop", mobile: false, android: false},
+    {device: "Android", mobile: true, android: true},
+  ])("leaves a file above the 500 MB ceiling unread and unsynced on $device while other edits still sync", async ({mobile, android}) => {
+    host.mobile = mobile;
+    host.android = android;
+    const {plugin, remote, app, createFile, edit} = await setup();
+    const vault = app.vault as unknown as {
+      readBinary(file: TFile): Promise<ArrayBuffer>;
+      getAbstractFileByPath(path: string): TFile | null;
+    };
+    const read = vi.spyOn(vault, "readBinary");
+    const largePath = "交付/客户完整交付.zip";
+    createFile(largePath, "stand-in bytes");
+    vault.getAbstractFileByPath(largePath)!.stat.size = 500 * 1024 * 1024 + 1;
+    edit("Edited next to the large file.");
+    try {
+      await plugin.togglePause();
+      expect(plugin.getLocalIssues()).toEqual([{kind: "unsynced-local", path: largePath}]);
+      expect(read.mock.calls.some(([file]) => file.path === largePath)).toBe(false);
+      expect(plugin.getStatusText()).toMatch(/^需要处理：/);
+      const head = (await remote.readHead())!;
+      const snapshot = await remote.readSnapshot(head.value);
+      const entries = Object.values(snapshot.entries);
+      expect(entries.some(entry => entry.path === largePath)).toBe(false);
+      const note = snapshot.entries["entry-1"];
+      if (note?.kind !== "live") throw new Error("Expected the edited note");
+      expect(new TextDecoder().decode(await remote.readBlob(note.revision.blobId))).toBe("Edited next to the large file.");
+    } finally {plugin.onunload();}
+  });
+
   it.each([".obsidian", ".custom-config"])("does not persist a staging backup as a user rename with configDir=%s", async configDir => {
     const {plugin, rename} = await setup(true, configDir);
     rename("notes/example.md", `${configDir}/plugins/s3-vault-sync/staging/write-1.backup`);

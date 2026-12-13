@@ -22,6 +22,7 @@ import {
 } from "./deleted-preview";
 import { copyText } from "./clipboard";
 import { actionButton } from "./modal-actions";
+import { AUTOMATIC_FILE_LIMIT_MB } from "./file-size-limit";
 import { CleanupModal, type CleanupController } from "./cleanup-modal";
 import { formatLocalTime } from "./local-time";
 import { LocalContentReviewModal } from "./content-review-modal";
@@ -91,10 +92,10 @@ const localIssueHelp = (issue: LocalSyncIssue): string => {
   switch (issue.kind) {
     case "bootstrap-mismatch": return "本设备对这个路径没有双方都认可的共同版本，首次连接、重装插件或丢失本地同步记录后都可能出现。「对比并处理」会显示差异，让你选择用本地内容、用 S3 内容，或在两个文件都存在时两份都保留。没选中的版本会保存在 30 天的历史版本里，或保存成一个单独同步的文件。清除缓存无法判断你想要哪个版本。";
     case "resolution-mismatch": return "记录冲突之后这个文件又被改过。「对比并处理」会显示差异，并能在接收远端状态前把这些新的编辑另存成一个单独的文件。其余冲突候选版本仍留在冲突中心。";
-    case "deferred-local-edit": return "较新的远端版本暂缓下载期间，本地文件被编辑了。「对比并处理」会显示差异，在不超过本设备限制时可以两份都保留。否则请在桌面端处理；对于低于移动端大小限制的附件，切换到 Wi-Fi 可能会有帮助。";
+    case "deferred-local-edit": return `较新的远端版本暂缓下载期间，本地文件被编辑了。「对比并处理」会显示差异，在不超过单个文件 ${AUTOMATIC_FILE_LIMIT_MB} MB 的同步上限时可以两份都保留；超过上限的文件请先缩小，或把它移出仓库。`;
     case "path-collision": return "这些路径因大小写、Unicode 写法或文件归属而撞名。只显示一个路径时，可能是改名目标已被占用，或对应多条 S3 记录，并不是文件名非法。用「审查路径撞名」查看相关路径，并安全地给选中的本地文件或 S3 记录改名，两个版本都不会丢。";
     case "unsupported-path": return "本设备无法创建这个文件名。请复制路径，在兼容的桌面设备上给文件改名，然后两台设备都同步一次。原文件仍保留在远端；改缓存解决不了文件系统的文件名限制。";
-    case "unsynced-local": return "这个本地文件超过本设备的自动同步限制，尚未上传。可以打开它查看。如果是低于移动端限制的附件，请连接 Wi-Fi；否则把它复制到桌面设备上同步。在移动端同步前，请拆分或缩小大文件。";
+    case "unsynced-local": return `这个本地文件超过单个文件 ${AUTOMATIC_FILE_LIMIT_MB} MB 的同步上限，插件不读取也不上传它，它之后的改动不会备份到 S3。可以照常打开查看。要同步它，请先压缩或拆分到 ${AUTOMATIC_FILE_LIMIT_MB} MB 以下，或者把它移出仓库。`;
     case "import-candidate": return "这个本地文件在远端没有对应记录。「作为新文件上传」会先确认路径仍可用，再把它传到 S3。如果它是从别的文件夹挪过来的，请先确认远端的旧路径是不是同一篇笔记；导入不会把它和旧记录重新关联。";
     case "possible-rename": return "「审查并处理」让你为每个消失的文件选择它挪到了哪个新文件，或按删除处理；没被选中的新文件会作为新文件上传。发布前每个决定都会再核对一遍。";
   }
@@ -257,7 +258,7 @@ class RiskConfirmationModal extends Modal {
 
   onOpen(): void {
     this.contentEl.empty();
-    this.contentEl.createEl("h2", { text: "移动端大文件传输" });
+    this.contentEl.createEl("h2", { text: "大文件传输" });
     this.contentEl.createEl("p", { text: this.message });
     const actions = this.contentEl.createDiv({ cls: "modal-button-container" });
     actions.createEl("button", { text: "取消" }).addEventListener("click", () => {
@@ -542,7 +543,7 @@ export class StatusModal extends Modal {
         () => {
           new RiskConfirmationModal(
             this.app,
-            "这次传输超过了经过测试的移动端限制，可能导致 Obsidian 闪退。",
+            `这个文件超过单个文件 ${AUTOMATIC_FILE_LIMIT_MB} MB 的同步上限。下载时要把整个文件放进内存解密，可能让 Obsidian 卡死或闪退。`,
             () => this.controller.downloadDeferred(entry.entryId),
           ).open();
         },
@@ -717,7 +718,7 @@ export class StatusModal extends Modal {
                 ? "这个文件在冲突等待处理期间又被改过。"
                 : issue.kind === "unsupported-path"
                   ? "请先在其他设备上给这个文件改名，才能同步到这里。"
-                  : "本地文件超过了移动端的自动同步限制。",
+                  : `本地文件超过单个文件 ${AUTOMATIC_FILE_LIMIT_MB} MB 的同步上限，没有上传。`,
       });
       if (issue.kind === "import-candidate") {
         actionButton(item, "作为新文件上传", async () => {await this.controller.importCandidate(issue.path); this.onOpen();});
